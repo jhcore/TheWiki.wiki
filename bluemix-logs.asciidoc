@@ -1,0 +1,10 @@
+= Registro de tiempo de ejecución
+
+En la vista de Build and Deploy, pinchamos sobre el texto resaltado en azul que pone "Ver registro de tiempo de ejecución"
+
+TODO -> Incluir la imagen 
+
+= Registros más avanzado
+
+En el Dashboad de las applicaciones, pinchamos sobre una de ellas.
+
