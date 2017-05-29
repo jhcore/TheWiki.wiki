@@ -1,0 +1,14 @@
+== Spring Boot and JWT
+
+= JWT
+JSON Web Tokens are an open, industry standard https://tools.ietf.org/html/rfc7519[RFC] 7519 method for representing claims securely between two parties.
+
+RestAuthenticationEntryPoint.java
+
+JwtAuthenticationSuccessHandler.java
+
+JwtAuthenticationFilter.java
+
+JwtAuthenticationProvider.java
+
+JwtUtil.java
