@@ -1,14 +1,28 @@
-== Spring Boot and JWT
+= Spring Boot and JWT
 
-= JWT
+== What is JWT?
 JSON Web Tokens are an open, industry standard https://tools.ietf.org/html/rfc7519[RFC] 7519 method for representing claims securely between two parties.
 
-RestAuthenticationEntryPoint.java
+== Implementation
+For REST services to work as expected, we need a slightly different authorization approach compared to classic, multi-page websites.
 
-JwtAuthenticationSuccessHandler.java
+For our security we need to modify the default behaviour of Spring Security. Instead of triggering the authentication process by redirecting to a login page when a client requests a secured resource, the REST API simply sends an HTTP code 401 (Unauthorized) response and clients should know what to do.
 
-JwtAuthenticationFilter.java
+On the other hand, after a successful authentication in classic, multi-page websites, the user is redirected by using HTTP code 301 (Moved permanently), usually to a home page or, even better, to the page the user initially requested that triggered the authentication process. With REST, again this makes no sense. Instead we would simply continue with the execution of the request as if the resource was not secured at all, return HTTP code 200 (OK) and expected response body.
 
-JwtAuthenticationProvider.java
+=== RestAuthenticationEntryPoint
+This class is required to returns an HTTP code 401(Unauthorized) when the authentication fails. To do that we need to override the default Spring's redirecting.
 
-JwtUtil.java
+=== JwtAuthenticationSuccessHandler
+As is mentioned above, this class just removes the default behavior of a successful authentication (redirecting to home or any other page the user requested).
+
+=== JwtAuthenticationFilter
+This class is the entry point of our JWT authentication process; the filter extracts the JWT token from the request headers and delegates authentication to the injected AuthenticationManager. If the token is not found, an exception is thrown that stops the request from processing. We also need an override for successful authentication because the default Spring flow would stop the filter chain and proceed with a redirect. Keep in mind we need the chain to execute fully, including generating the response, as explained above.
+
+=== JwtAuthenticationProvider
+In this class we are using Spring's default AuthenticationManager, but we are injecting our own AuthenticationProvider. To implement this we extend AbstractUserDetailsAuthenticationProvider that requires to return a UserDetails based on the authentication request. In our case the UserDatails is the token wrapped in the JwtAuthenticationToken class.
+
+=== JwtUtil
+This class is in used to parsing the token into User object and generating the token from the User object.
+
+=== 
