@@ -13,16 +13,230 @@ On the other hand, after a successful authentication in classic, multi-page webs
 === RestAuthenticationEntryPoint
 This class is required to returns an HTTP code 401(Unauthorized) when the authentication fails. To do that we need to override the default Spring's redirecting.
 
+[source,java]
+----
+public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException {
+        // This is invoked when user tries to access a secured REST resource without supplying any credentials
+        // We should just send a 401 Unauthorized response because there is no 'login page' to redirect to
+        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+    }
+}
+----
+
 === JwtAuthenticationSuccessHandler
 As is mentioned above, this class just removes the default behavior of a successful authentication (redirecting to home or any other page the user requested).
+
+[source,java]
+----
+public class JwtAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
+
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        // We do not need to do anything extra on REST authentication success, because there is no page to redirect to
+    }
+
+}
+----
 
 === JwtAuthenticationFilter
 This class is the entry point of our JWT authentication process; the filter extracts the JWT token from the request headers and delegates authentication to the injected AuthenticationManager. If the token is not found, an exception is thrown that stops the request from processing. We also need an override for successful authentication because the default Spring flow would stop the filter chain and proceed with a redirect. Keep in mind we need the chain to execute fully, including generating the response, as explained above.
 
+[source,java]
+----
+public class JwtAuthenticationFilter extends AbstractAuthenticationProcessingFilter {
+    @Value("${jwt.header}")
+    private String tokenHeader;
+
+    public JwtAuthenticationFilter() {
+        super("/**");
+    }
+
+    @Override
+    protected boolean requiresAuthentication(HttpServletRequest request, HttpServletResponse response) {
+        return true;
+    }
+
+    @Override
+    public Authentication attemptAuthentication(HttpServletRequest request, HttpServletResponse response) throws AuthenticationException {
+
+        String header = this.tokenHeader;
+
+        if (header == null || !header.startsWith("Bearer ")) {
+            throw new JwtTokenMissingException("No JWT token found in request headers");
+        }
+
+        String authToken = header.substring(7);
+
+        JwtAuthenticationToken authRequest = new JwtAuthenticationToken(authToken);
+
+        return getAuthenticationManager().authenticate(authRequest);
+    }
+
+    @Override
+    protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain, Authentication authResult)
+            throws IOException, ServletException {
+        super.successfulAuthentication(request, response, chain, authResult);
+
+        // As this authentication is in HTTP header, after success we need to continue the request normally
+        // and return the response as if the resource was not secured at all
+        chain.doFilter(request, response);
+    }
+}
+----
+
+As you can see in the class constructor we are including the path where we want to apply this filter "/**". We can configure how we want. Also we need to include the variable *jwt.header* in our *application.properties* file or whatever place where we are including the properties of our application. Normally this header is called *Authentication* by Convection.
+
 === JwtAuthenticationProvider
 In this class we are using Spring's default AuthenticationManager, but we are injecting our own AuthenticationProvider. To implement this we extend AbstractUserDetailsAuthenticationProvider that requires to return a UserDetails based on the authentication request. In our case the UserDatails is the token wrapped in the JwtAuthenticationToken class.
+
+[source,java]
+----
+public class JwtAuthenticationProvider extends AbstractUserDetailsAuthenticationProvider {
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Override
+    public boolean supports(Class<?> authentication) {
+        return (JwtAuthenticationToken.class.isAssignableFrom(authentication));
+    }
+
+    @Override
+    protected void additionalAuthenticationChecks(UserDetails userDetails, UsernamePasswordAuthenticationToken authentication) throws AuthenticationException {
+    }
+
+    @Override
+    protected UserDetails retrieveUser(String username, UsernamePasswordAuthenticationToken authentication) throws AuthenticationException {
+        JwtAuthenticationToken jwtAuthenticationToken = (JwtAuthenticationToken) authentication;
+        String token = jwtAuthenticationToken.getToken();
+
+        User parsedUser = jwtUtil.parseToken(token);
+
+        if (parsedUser == null) {
+            throw new JwtTokenMalformedException("JWT token is not valid");
+        }
+
+        List<GrantedAuthority> authorityList = AuthorityUtils.commaSeparatedStringToAuthorityList(parsedUser.getRole());
+
+        return new AuthenticatedUser(parsedUser.getId(), parsedUser.getUsername(), token, authorityList);
+    }
+
+}
+----
 
 === JwtUtil
 This class is in used to parsing the token into User object and generating the token from the User object.
 
-=== 
+[source,java]
+----
+public class JwtUtil {
+
+    @Value("${jwt.secret}")
+    private String secret;
+
+    /**
+     * Tries to parse specified String as a JWT token. If successful, returns User object with username, id and role prefilled (extracted from token).
+     * If unsuccessful (token is invalid or not containing all required user properties), simply returns null.
+     * 
+     * @param token the JWT token to parse
+     * @return the User object extracted from specified token or null if a token is invalid.
+     */
+    public User parseToken(String token) {
+        try {
+            Claims body = Jwts.parser()
+                    .setSigningKey(secret)
+                    .parseClaimsJws(token)
+                    .getBody();
+
+            User u = new User();
+            u.setUsername(body.getSubject());
+            u.setId(Long.parseLong((String) body.get("userId")));
+            u.setRole((String) body.get("role"));
+
+            return u;
+
+        } catch (JwtException | ClassCastException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Generates a JWT token containing username as subject, and userId and role as additional claims. These properties are taken from the specified
+     * User object. Tokens validity is infinite.
+     * 
+     * @param u the user for which the token will be generated
+     * @return the JWT token
+     */
+    public String generateToken(User u) {
+        Claims claims = Jwts.claims().setSubject(u.getUsername());
+        claims.put("userId", u.getId() + "");
+        claims.put("role", u.getRole());
+
+        return Jwts.builder()
+                .setClaims(claims)
+                .signWith(SignatureAlgorithm.HS512, secret)
+                .compact();
+    }
+}
+----
+
+As you can see we need to include the variable *jwt.secret* in our properties file. Also we need to keep in mind that a correct way to include this kind of information as a plain text properties is encoding the value and decoding in the moment to use it. Just for security.
+
+=== WebSecurityConfig
+Now in the WebSecurityConfig class we are configure all our JWT classes.
+
+[source,java]
+----
+@Configuration
+@EnableWebSecurity
+@EnableAutoConfiguration
+@EnableGlobalMethodSecurity(prePostEnabled = true)
+public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
+
+    @Autowired
+    private JwtAuthenticationEntryPoint unauthorizedHandler;
+
+    @Autowired
+    private JwtAuthenticationProvider authenticationProvider;
+
+    @Bean
+    @Override
+    public AuthenticationManager authenticationManager() throws Exception { 
+        return new ProviderManager(Arrays.asList(authenticationProvider));
+    }
+
+    @Bean
+    public JwtAuthenticationTokenFilter authenticationTokenFilterBean() throws Exception {
+        JwtAuthenticationTokenFilter authenticationTokenFilter = new JwtAuthenticationTokenFilter();
+        authenticationTokenFilter.setAuthenticationManager(authenticationManager());
+        authenticationTokenFilter.setAuthenticationSuccessHandler(new JwtAuthenticationSuccessHandler());
+        return authenticationTokenFilter;
+    }
+
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+        httpSecurity
+                // we don't need CSRF because our token is invulnerable
+                .csrf().disable()
+                // All urls must be authenticated (filter for token always fires (/**)
+                .authorizeRequests().anyRequest().authenticated()
+                .and()
+                // Call our errorHandler if authentication/authorisation fails
+                .exceptionHandling().authenticationEntryPoint(unauthorizedHandler)
+                .and()
+                // don't create session
+                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); //.and()
+        // Custom JWT based security filter
+        httpSecurity
+                .addFilterBefore(authenticationTokenFilterBean(), UsernamePasswordAuthenticationFilter.class);
+
+        // disable page caching
+        httpSecurity.headers().cacheControl();
+    }
+}
+----
+
+As you can see this example is only JWT authentication configuration, but you can combine more than one configurations applying their filters in the class WebSecurityConfig.
