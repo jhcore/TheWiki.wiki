@@ -22,7 +22,7 @@ Now we are going to create our JWT spring security classes. But, first we need t
 ----
 
 === RestAuthenticationEntryPoint
-This class is required to returns an HTTP code 401(Unauthorized) when the authentication fails. To do that we need to override the default Spring's redirecting.
+This class is required to return an HTTP code 401(Unauthorized) when the authentication fails. To do that we need to override the default Spring's redirecting.
 
 [source,java]
 ----
