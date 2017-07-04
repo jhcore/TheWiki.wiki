@@ -1,0 +1,4 @@
+= Object Storage
+
+https://en.wikipedia.org/wiki/Object_storage[Object storage] (also known as object-based storage) is a computer data storage architecture that manages data as objects, as opposed to other storage architectures like file systems which manage data as a file hierarchy and block storage which manages data as blocks within sectors and tracks.
+
