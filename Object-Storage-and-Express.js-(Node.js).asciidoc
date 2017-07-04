@@ -2,3 +2,60 @@
 
 https://en.wikipedia.org/wiki/Object_storage[Object storage] (also known as object-based storage) is a computer data storage architecture that manages data as objects, as opposed to other storage architectures like file systems which manage data as a file hierarchy and block storage which manages data as blocks within sectors and tracks.
 
+Let's go to analize our https://github.com/jhcore/TheWiki/blob/master/ObjectStorage.js[OpenStorage class] based on the module https://github.com/pkgcloud/pkgcloud[pkgcloud] for Node.js
+
+== Connection
+
+As you can see in the constructor of our class, the connection with ObjectStorage it's very simple thanks to the module pkcloud. You only need to create a configuration object and just create a client with it
+
+[source, javascript]
+----
+var config = {
+ provider: 'openstack',
+ useServiceCatalog: true,
+ useInternal: false,
+ keystoneAuthVersion: 'v3',
+ authUrl: 'https://lon-identity.open.softlayer.com',
+ tenantId: 'projectId',     
+ domainId: 'domainId',
+ username: 'username',
+ password: 'password',
+ region: 'region' 
+}
+var storageClient = pkgcloud.storage.createClient(this.config); 
+storageClient.auth(err => {if (err) console.error(err)});
+----
+
+== Save a file
+
+To do this task. We implemented the next method. 
+
+[source, javascript]
+----
+saveInObjectStorage(path, databaseName) {
+        var me = this;
+        this.storageClient.createContainer({
+            name: databaseName
+        }, 
+        function (err, container) {
+            if (err) {
+                console.error(err);
+            }
+            else {  
+                var upload = me.storageClient.upload({
+                    container: container.name,
+                    remote: path
+                });
+
+                upload.on('error', function(err) {
+                    console.error(err);
+                });
+
+                var file = fs.createReadStream(path);
+                file.pipe(upload);
+            }
+        });
+    } 
+----
+
+As you can see we are using the variable *storageClient* created in the connection stept.
