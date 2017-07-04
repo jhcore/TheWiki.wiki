@@ -59,3 +59,7 @@ saveInObjectStorage(path, databaseName) {
 ----
 
 As you can see we are using the variable *storageClient* created in the connection stept.
+
+== Download a file
+
+TODO
