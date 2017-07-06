@@ -6,7 +6,7 @@
 
 [source, bash]
 ----
-docker indo
+docker info
 ----
 
 ==== Show docker version
