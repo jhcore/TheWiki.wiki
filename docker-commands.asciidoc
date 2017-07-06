@@ -1,0 +1,70 @@
+= Docker commands line
+
+== Docker
+
+==== Show docker information
+
+[source, bash]
+----
+docker indo
+----
+
+==== Show docker version
+
+[source, bash]
+----
+docker version
+----
+
+== Containers
+
+==== Show active containers
+
+[source, bash]
+----
+docker ps
+----
+
+==== Show all containers
+
+[source, bash]
+----
+docker ps -a
+----
+
+==== Delete container
+
+[source, bash]
+----
+docker rm <container id>
+----
+
+==== Delete all containers
+
+[source, bash]
+----
+docker rm $(docker ps -a -q)
+----
+
+== Images
+
+==== Show images
+
+[source, bash]
+----
+docker images
+----
+
+==== Delete image
+
+[source, bash]
+----
+docker rmi <image id>
+----
+
+==== Delete all image
+
+[source, bash]
+----
+docker rmi $(docker images -q)
+----
