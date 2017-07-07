@@ -1,0 +1,17 @@
+= IBM Node Container
+
+== Instalación para Windows
+
+=== Herramientas
+
+Instalamos todas las herramientas que necesitaremos en nuestro sistema
+
+==== Docker
+
+==== Bluemix CLI
+
+Además de Bluemix CLI tenemos que añadir el plugin https://console.bluemix.net/docs/containers/container_cli_cfic.html[IBM Bluemix Container Service] para poder configurar nuestros contenedores
+
+==== Cloud foundry CLI
+
+
