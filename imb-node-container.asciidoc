@@ -10,7 +10,30 @@ Instalamos todas las herramientas que necesitaremos en nuestro sistema
 
 ==== Bluemix CLI
 
-Además de Bluemix CLI tenemos que añadir el plugin https://console.bluemix.net/docs/containers/container_cli_cfic.html[IBM Bluemix Container Service] para poder configurar nuestros contenedores
+Además de Bluemix CLI tenemos que añadir el plugin https://console.bluemix.net/docs/containers/container_cli_cfic.html[IBM Bluemix Container Service] para poder configurar nuestros contenedores.
+
+Primero hacemos el login en Bluemix
+
+[source, bash]
+----
+bx login -a https://api.ng.bluemix.net 
+----
+
+Nos pedirá que indiquemos nuestro email y contraseña. Luego de esto seleccionamos la cuenta en la que queremos trabajar dentro de la lista de cuentas que se nos muestra. 
+
+A continuación instalamos el plugin 
+
+[source, bash]
+---- 
+bx plugin install IBM-Containers -r Bluemix 
+----
+
+Para ver los plugins y comprobar que está instalado ajecutamos el siguiente comando
+
+[source, bash]
+---- 
+bx plugin list
+----
 
 ==== Cloud foundry CLI
 
