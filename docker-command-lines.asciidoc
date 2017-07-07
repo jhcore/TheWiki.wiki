@@ -56,6 +56,13 @@ docker ps
 docker ps -a
 ----
 
+==== Show logs
+
+[source, bash]
+----
+docker logs <container id>
+----
+
 ==== Enter the container
 
 [source, bash]
