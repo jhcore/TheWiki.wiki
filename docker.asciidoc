@@ -2,12 +2,12 @@
 
 == Docker File
 
+=== Add variables to path
+
 [source, bash]
 ----
 ENV PATH "$PATH:/new/path"
 ----
-
-=== Add variables to path
-
+ 
 == Run Node.js application on a Docker container
 https://nodejs.org/en/docs/guides/nodejs-docker-webapp/
