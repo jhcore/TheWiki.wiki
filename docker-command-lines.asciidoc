@@ -17,8 +17,10 @@ Running your image with -d runs the container in detached mode, leaving the cont
 
 [source, bash]
 ----
-docker run -p 49160:8080 -d <your username>/node-web-app
+docker run -p 127.0.0.1:80:8080 -d <image name>
 ----
+ 
+This binds port 8080 of the container to port 80 on 127.0.0.1 of the host machine. The Docker User Guide explains in detail how to manipulate ports in Docker.
 
 ==== Show docker information
 
