@@ -102,6 +102,8 @@ docker rmi <image id>
 
 ==== Delete all image
 
+Maybe you need to delete all containers first
+
 [source, bash]
 ----
 docker rmi $(docker images -q)
